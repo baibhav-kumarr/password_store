@@ -1,0 +1,63 @@
+🔐 Secure Password Manager Project
+📌 Project Idea
+
+A secure password manager where users can:
+
+Register/Login securely
+Save passwords for apps/websites like:
+Gmail
+Instagram
+Facebook
+Banking apps
+View saved passwords only after entering a 4-digit security PIN
+Password will be visible for only 5 seconds
+After 5 seconds:
+password automatically hides again
+user must re-enter PIN to view it again
+✅ Security Flow
+1️⃣ Login System (Highly Secure)
+What happens?
+
+User registers with:
+
+Email
+Password
+Password Storage
+
+Login password will be stored using:
+
+bcrypt.hash(password)
+Why bcrypt?
+
+Because:
+
+It is one-way hashing
+Original password can never be retrieved
+Industry standard for authentication
+During Login
+bcrypt.compare(inputPassword, storedHash)
+🔐 Stored Password System
+
+Users save passwords like:
+
+Platform	Username	Password
+Gmail	abc@gmail.com
+	mypassword
+Instagram	user123	instaPass
+🔥 Encryption vs Hashing
+Feature	Hashing	Encryption
+Reversible	❌ No	✅ Yes
+Used For	Login Password	Saved Passwords
+Algorithm	bcrypt	DES
+✅ What will be used where?
+Purpose	Technology
+User Login Password	bcrypt hashing
+Stored website passwords	DES Encryption
+Show password after PIN	DES Decryption
+Session/JWT	JWT Token
+Database	MongoDB
+Backend	Node.js + Express
+Frontend	React.js
+Styling	Tailwind CSS
+Security PIN	4-digit custom PIN
+Auto-hide timer	JavaScript setTimeout()
