@@ -1,6 +1,7 @@
 const Vault = require("../models/Vault.js");
 const User = require("../models/User.js");
-
+const cloudinary = require("../config/cloudinary");
+const streamifier = require("streamifier");
 const bcrypt = require("bcryptjs");
 const {
     encryptPassword,
@@ -10,26 +11,80 @@ const {
 // Add Password
 const addPassword = async (req, res) => {
     try {
+
         const { appName, username, password } = req.body;
 
-        // Encrypt Password
-        const encryptedPassword = encryptPassword(password);
+        let encryptedPassword = "";
+        let audioUrl = "";
+        let videoUrl = "";
+        let pdfUrl = "";
 
-        // Save Data
+        // Encrypt password only if provided
+        if (password) {
+            encryptedPassword = encryptPassword(password);
+        }
+
+        // Upload file if exists
+        if (req.file) {
+
+            let resourceType = "auto";
+
+            // PDF special handling
+            if (req.file.mimetype === "application/pdf") {
+                resourceType = "image";
+            }
+
+            const result = await new Promise((resolve, reject) => {
+
+                const stream = cloudinary.uploader.upload_stream(
+                    {
+                        resource_type: resourceType
+                    },
+                    (error, result) => {
+                        if (error) reject(error);
+                        else resolve(result);
+                    }
+                );
+
+                streamifier
+                    .createReadStream(req.file.buffer)
+                    .pipe(stream);
+
+            });
+
+            // Store correct URL
+            if (req.file.mimetype.startsWith("audio")) {
+                audioUrl = result.secure_url;
+            }
+
+            else if (req.file.mimetype.startsWith("video")) {
+                videoUrl = result.secure_url;
+            }
+
+            else if (req.file.mimetype === "application/pdf") {
+                pdfUrl = result.secure_url;
+            }
+        }
+
+        // Save in MongoDB
         const newVault = new Vault({
             userId: req.user.id,
             appName,
             username,
-            encryptedPassword
+            encryptedPassword,
+            audioUrl,
+            videoUrl,
+            pdfUrl
         });
 
         await newVault.save();
 
         res.status(201).json({
-            message: "Password Saved Successfully"
+            message: "Saved Successfully"
         });
 
     } catch (error) {
+
         res.status(500).json({
             message: error.message
         });

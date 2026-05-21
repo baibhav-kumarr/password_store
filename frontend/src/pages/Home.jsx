@@ -9,7 +9,7 @@ function Home() {
     const [passwords, setPasswords] = useState([]);
     const [formData, setFormData] = useState({ appName: "", username: "", password: "" });
     const [showAddForm, setShowAddForm] = useState(false);
-
+    const [file, setFile] = useState(null); 
     // PIN Modal
     const [showModal, setShowModal] = useState(false);
     const [currentVaultId, setCurrentVaultId] = useState(null);
@@ -38,20 +38,43 @@ function Home() {
         } catch (e) { console.error(e); }
     };
 
-    const addPassword = async (e) => {
-        e.preventDefault();
-        if (!formData.appName || !formData.password) return;
-        try {
-            await axios.post(
-                `${import.meta.env.VITE_BACKEND_URL}/api/vault/add`,
-                formData,
-                { headers: { Authorization: token } }
-            );
-            setFormData({ appName: "", username: "", password: "" });
-            setShowAddForm(false);
-            getPasswords();
-        } catch (e) { console.error(e); }
-    };
+const addPassword = async (e) => {
+    e.preventDefault();
+    if (!formData.appName) return;
+    try {
+        const data = new FormData();
+        data.append("appName", formData.appName);
+        data.append("username", formData.username);
+        // Password optional
+        if (formData.password) {
+            data.append("password", formData.password);
+        }
+        // File optional
+        if (file) {
+            data.append("file", file);
+        }
+        await axios.post(
+            `${import.meta.env.VITE_BACKEND_URL}/api/vault/add`,
+            data,
+            {
+                headers: {
+                    Authorization: token,
+                    "Content-Type": "multipart/form-data"
+                }
+            }
+        );
+        setFormData({
+            appName: "",
+            username: "",
+            password: ""
+        });
+        setFile(null);
+        setShowAddForm(false);
+        getPasswords();
+    } catch (e) {
+        console.error(e);
+    }
+};
 
     const deletePassword = async (id) => {
         try {
@@ -441,32 +464,45 @@ function Home() {
                 {/* ── COLLAPSIBLE FORM ── */}
                 <div className={`add-form-wrap ${showAddForm ? "open" : ""}`}>
                     <form className="add-form" onSubmit={addPassword}>
-                        <input
-                            className="full"
-                            type="text"
-                            name="appName"
-                            placeholder="App / Website  (e.g. Gmail)"
-                            value={formData.appName}
-                            onChange={handleChange}
-                            required
-                        />
-                        <input
-                            type="text"
-                            name="username"
-                            placeholder="Username / Email"
-                            value={formData.username}
-                            onChange={handleChange}
-                        />
-                        <input
-                            type="password"
-                            name="password"
-                            placeholder="Password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            required
-                        />
-                        <button type="submit" className="btn-save">💾 Save Password</button>
-                    </form>
+
+    <input
+        className="full"
+        type="text"
+        name="appName"
+        placeholder="App / Website  (e.g. Gmail)"
+        value={formData.appName}
+        onChange={handleChange}
+        required
+    />
+
+    <input
+        type="text"
+        name="username"
+        placeholder="Username / Email"
+        value={formData.username}
+        onChange={handleChange}
+    />
+
+    <input
+        type="password"
+        name="password"
+        placeholder="Password"
+        value={formData.password}
+        onChange={handleChange}
+    />
+
+    <input
+        className="full"
+        type="file"
+        accept="audio/*,video/*,.pdf"
+        onChange={(e) => setFile(e.target.files[0])}
+    />
+
+    <button type="submit" className="btn-save">
+        💾 Save
+    </button>
+
+</form>
                 </div>
 
                 {/* ── SAVED PASSWORDS ── */}
@@ -489,17 +525,85 @@ function Home() {
                                 <div key={item._id} className={`card ${visible ? "revealed" : ""}`}>
                                     <div className="card-avatar">{initial}</div>
                                     <div className="card-info">
-                                        <div className="card-name">{item.appName}</div>
-                                        <div className="card-user">{item.username || "—"}</div>
-                                        {visible ? (
-                                            <div className="card-pw">
-                                                <span className="card-pw-text">{visible.password}</span>
-                                                <span className="card-pw-badge">{visible.countdown}s</span>
-                                            </div>
-                                        ) : (
-                                            <div className="card-dots">••••••••</div>
-                                        )}
-                                    </div>
+
+    <div className="card-name">{item.appName}</div>
+
+    <div className="card-user">
+        {item.username || "—"}
+    </div>
+
+    {
+        item.encryptedPassword && (
+            visible ? (
+                <div className="card-pw">
+                    <span className="card-pw-text">
+                        {visible.password}
+                    </span>
+
+                    <span className="card-pw-badge">
+                        {visible.countdown}s
+                    </span>
+                </div>
+            ) : (
+                <div className="card-dots">
+                    ••••••••
+                </div>
+            )
+        )
+    }
+
+{
+    item.audioUrl && (
+        <div style={{ marginTop: "8px" }}>
+            🎵 Audio Attached
+            <audio
+                controls
+                src={item.audioUrl}
+                style={{
+                    width: "180px",
+                    height: "30px",
+                    display: "block",
+                    marginTop: "5px"
+                }}
+            />
+        </div>
+    )
+}
+    {
+        item.videoUrl && (
+            <video
+                controls
+                width="250"
+                src={item.videoUrl}
+                style={{
+                    marginTop: "10px",
+                    borderRadius: "8px"
+                }}
+            />
+        )
+    }
+
+    {
+        item.pdfUrl && (
+            <div style={{ marginTop: "10px" }}>
+                <a
+                    href={item.pdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                        color: "#a5b4fc",
+                        textDecoration: "none",
+                        fontSize: "13px",
+                        fontWeight: "600"
+                    }}
+                >
+                    📄 Open PDF
+                </a>
+            </div>
+        )
+    }
+
+</div>
                                     <div className="card-actions">
                                         <button className="btn-show" onClick={() => openPinModal(item._id)}>
                                             👁 Show

@@ -1,0 +1,300 @@
+================================================================================
+🔐 SECURE PASSWORD MANAGER - PROJECT CONTEXT
+================================================================================
+
+📋 PROJECT OVERVIEW
+================================================================================
+Project Name: Secure Password Manager (PASSWORD VAULT)
+Purpose: A web-based password manager where users can securely store and retrieve 
+         passwords for multiple platforms with encryption and PIN protection.
+
+Key Features:
+✅ User Registration & Login with bcrypt hashing
+✅ Password Encryption (DES/Crypto-JS) for stored passwords
+✅ 4-digit PIN security for viewing passwords
+✅ Auto-hide password after 5 seconds
+✅ Secure JWT session management
+✅ MongoDB database for persistent storage
+✅ React frontend with Tailwind CSS styling
+✅ Express.js backend API
+
+
+================================================================================
+🔄 COMPLETE WORKFLOW
+================================================================================
+
+1️⃣ USER REGISTRATION FLOW
+   └─ User fills: Name, Email, Password, PIN
+   └─ Password → bcrypt.hash() → stored in DB
+   └─ User account created in MongoDB
+
+2️⃣ USER LOGIN FLOW
+   └─ User enters Email & Password
+   └─ Backend: bcrypt.compare(inputPassword, storedHash)
+   └─ If match → JWT token generated
+   └─ Frontend stores token in localStorage
+   └─ User redirected to Home/Dashboard
+
+3️⃣ SAVE PASSWORD FLOW
+   └─ User enters: App Name, Username, Password
+   └─ Backend: DES encrypt(password) using Crypto-JS
+   └─ Encrypted password stored in Vault DB
+   └─ Frontend shows success message
+
+4️⃣ VIEW PASSWORD FLOW
+   └─ User enters 4-digit PIN
+   └─ Backend verifies PIN with user.pin
+   └─ If correct → DES decrypt(encryptedPassword)
+   └─ Frontend displays password for 5 seconds
+   └─ Auto-hide using setTimeout() after 5 seconds
+   └─ User must re-enter PIN to view again
+
+5️⃣ DELETE PASSWORD FLOW
+   └─ User clicks delete button
+   └─ Backend deletes from Vault collection
+   └─ Frontend re-fetches vault list
+
+
+================================================================================
+📁 PROJECT FILE STRUCTURE & DESCRIPTIONS
+================================================================================
+
+ROOT: PASSWORD/
+│
+├── ABOUT.txt
+│   └─ Contains: Project idea, security flow, technology stack
+│   └─ Purpose: Quick reference for project overview
+│
+├── context.txt (THIS FILE)
+│   └─ Complete project documentation
+│
+├── backend/
+│   ├── index.js ⭐ ENTRY POINT
+│   │   └─ What: Initializes Express server and connects MongoDB
+│   │   └─ Does: Sets up middleware (CORS, express.json), mounts routes
+│   │   └─ Connects to MongoDB using mongoose
+│   │   └─ Starts server on PORT 5000 (or env variable)
+│   │
+│   ├── package.json
+│   │   └─ What: Node.js dependencies configuration
+│   │   └─ Key Dependencies:
+│   │      • express: Web framework for REST API
+│   │      • mongoose: MongoDB connection & schema management
+│   │      • bcryptjs: Password hashing algorithm
+│   │      • crypto-js: Encryption/Decryption for saved passwords
+│   │      • jsonwebtoken: JWT token generation for sessions
+│   │      • cors: Enable frontend-backend communication
+│   │      • dotenv: Load environment variables (.env file)
+│   │
+│   ├── models/ (DATABASE SCHEMAS)
+│   │   ├── User.js
+│   │   │   └─ Schema: { name, email, password(bcrypt), pin, timestamps }
+│   │   │   └─ Used For: Storing user accounts & login credentials
+│   │   │   └─ Fields:
+│   │   │      • name: User's full name
+│   │   │      • email: Unique email (used for login)
+│   │   │      • password: bcrypt hashed password (NOT reversible)
+│   │   │      • pin: 4-digit PIN as string (for viewing passwords)
+│   │   │      • timestamps: createdAt, updatedAt
+│   │   │
+│   │   └── Vault.js
+│   │       └─ Schema: { userId, appName, username, encryptedPassword, timestamps }
+│   │       └─ Used For: Storing user's saved passwords
+│   │       └─ Fields:
+│   │          • userId: Reference to User document (relationship)
+│   │          • appName: Platform name (Gmail, Instagram, etc.)
+│   │          • username: Username/Email for that platform
+│   │          • encryptedPassword: DES encrypted password (reversible)
+│   │          • timestamps: createdAt, updatedAt
+│   │
+│   ├── controllers/ (BUSINESS LOGIC)
+│   │   ├── authController.js
+│   │   │   └─ Functions:
+│   │   │      • registerUser: Hash password → Save to DB
+│   │   │      • loginUser: Compare password → Generate JWT token
+│   │   │      • verifyToken: Check if JWT token is valid (middleware)
+│   │   │
+│   │   └── vaultController.js
+│   │       └─ Functions:
+│   │          • addPassword: Encrypt password → Save to Vault
+│   │          • getPasswords: Fetch user's all saved passwords
+│   │          • deletePassword: Remove password from Vault
+│   │          • viewPassword: Verify PIN → Decrypt & return password
+│   │
+│   ├── middleware/ (REQUEST PROCESSING)
+│   │   └── authMiddleware.js
+│   │       └─ Purpose: Protect routes that need authentication
+│   │       └─ Does:
+│   │          • Check JWT token in request headers
+│   │          • If valid → Extract userId → Continue
+│   │          • If invalid → Return 401 Unauthorized error
+│   │
+│   ├── routes/ (API ENDPOINTS)
+│   │   ├── authRoutes.js
+│   │   │   └─ Endpoints:
+│   │   │      • POST /api/auth/register → registerUser
+│   │   │      • POST /api/auth/login → loginUser
+│   │   │
+│   │   └── vaultRoutes.js
+│   │       └─ Endpoints:
+│   │          • POST /api/vault/add → addPassword (protected)
+│   │          • GET /api/vault/all → getPasswords (protected)
+│   │          • DELETE /api/vault/:id → deletePassword (protected)
+│   │          • POST /api/vault/view → viewPassword (protected)
+│   │
+│   └── utils/
+│       └── encryption.js
+│           └─ Purpose: Handle DES encryption/decryption
+│           └─ Functions:
+│              • encrypt(password): Return encrypted string
+│              • decrypt(encryptedPassword): Return original password
+│              └─ Uses: Crypto-JS library
+
+
+├── frontend/
+│   ├── index.html
+│   │   └─ What: Entry HTML file (only one HTML file for SPA)
+│   │   └─ Contains: <div id="root"></div> where React renders
+│   │
+│   ├── package.json
+│   │   └─ What: Node.js dependencies for frontend
+│   │   └─ Key Dependencies:
+│   │      • react: UI library
+│   │      • react-dom: Render React to DOM
+│   │      • react-router-dom: Routing (pages navigation)
+│   │      • axios: HTTP client (for API calls)
+│   │      • tailwindcss: CSS framework for styling
+│   │      • vite: Build tool & dev server
+│   │
+│   ├── vite.config.js
+│   │   └─ What: Vite build configuration
+│   │   └─ Does: Configure React plugin, dev server settings
+│   │
+│   ├── src/
+│   │   ├── main.jsx ⭐ ENTRY POINT
+│   │   │   └─ Does: Renders <App /> component into root div
+│   │   │   └─ Sets up: React Router (BrowserRouter)
+│   │   │   └─ Imports: CSS, App component
+│   │   │
+│   │   ├── App.jsx
+│   │   │   └─ Main component with routing logic
+│   │   │   └─ Shows different pages based on URL:
+│   │   │      • /login → Login page
+│   │   │      • /register → Register page
+│   │   │      • /home → Dashboard (protected)
+│   │   │   └─ Manages: User state, authentication token, routing
+│   │   │
+│   │   ├── index.css
+│   │   │   └─ Global styles for the entire app
+│   │   │
+│   │   ├── pages/
+│   │   │   ├── Login.jsx
+│   │   │   │   └─ What: Login page component
+│   │   │   │   └─ Form fields: Email, Password
+│   │   │   │   └─ On Submit: API call to /api/auth/login
+│   │   │   │   └─ On Success: Store JWT token → Redirect to /home
+│   │   │   │   └─ On Error: Show error message
+│   │   │   │
+│   │   │   ├── Register.jsx
+│   │   │   │   └─ What: Registration page component
+│   │   │   │   └─ Form fields: Name, Email, Password, PIN (4-digit)
+│   │   │   │   └─ Validation: Email format, PIN exactly 4 digits
+│   │   │   │   └─ On Submit: API call to /api/auth/register
+│   │   │   │   └─ On Success: Show "Account created" → Redirect to /login
+│   │   │   │   └─ On Error: Show error message
+│   │   │   │
+│   │   │   └── Home.jsx
+│   │   │       └─ What: Dashboard/Main page (after login)
+│   │   │       └─ Shows: List of all saved passwords in vault
+│   │   │       └─ Features:
+│   │   │          ✓ Display: App Name, Username (Password hidden)
+│   │   │          ✓ Add Password: Form to save new password
+│   │   │          ✓ View Password: Click view → Enter PIN → Show 5 sec
+│   │   │          ✓ Delete Password: Click delete → Remove from vault
+│   │   │          ✓ Auto-hide: setTimeout() hides after 5 seconds
+│   │   │       └─ Fetches: GET /api/vault/all to load vault list
+│   │   │       └─ Protected: Requires JWT token (redirect to login if missing)
+│   │   │
+│   │   ├── components/
+│   │   │   └─ Reusable components (if any)
+│   │   │   └─ Examples: PasswordCard, FormInput, Button, etc.
+│   │   │
+│   │   └── assets/
+│       │   └─ Images, icons, logos (if any)
+│       │
+│       └── public/
+           └─ Static files (favicon, etc.)
+
+
+
+🚀 HOW TO RUN THE PROJECT
+================================================================================
+
+PREREQUISITES:
+├─ Node.js installed
+├─ MongoDB running (local or Atlas connection)
+└─ .env file in backend/ folder with:
+   MONGO_URI=mongodb://...
+   PORT=5000
+   JWT_SECRET=your_secret_key
+
+BACKEND SETUP:
+1. cd backend
+2. npm install
+3. node index.js (or npm start if script exists)
+4. Server runs on http://localhost:5000
+
+FRONTEND SETUP:
+1. cd frontend
+2. npm install
+3. npm run dev
+4. Frontend runs on http://localhost:5173 (default Vite port)
+
+API ENDPOINTS AVAILABLE:
+├─ POST /api/auth/register
+├─ POST /api/auth/login
+├─ POST /api/vault/add (protected)
+├─ GET /api/vault/all (protected)
+├─ DELETE /api/vault/:id (protected)
+└─ POST /api/vault/view (protected)
+
+================================================================================
+📊 DATA FLOW EXAMPLE: VIEWING A PASSWORD
+================================================================================
+
+USER ACTION: "View password for Gmail"
+     ↓
+FRONTEND: User clicks "View" button
+     ↓
+FRONTEND: Modal appears asking for 4-digit PIN
+     ↓
+USER ACTION: Enters PIN (e.g., "1234")
+     ↓
+FRONTEND: Sends POST /api/vault/view with {passwordId, pin}
+     ↓
+BACKEND: authMiddleware checks JWT token
+     ↓
+BACKEND: vaultController.viewPassword():
+         • Finds Vault document
+         • Gets User document
+         • Verifies: PIN matches user.pin? → Yes
+         • Decrypts: DES.decrypt(encryptedPassword)
+         • Returns: Original password
+     ↓
+FRONTEND: Receives decrypted password
+     ↓
+FRONTEND: Shows password on screen (displayed, not in input)
+     ↓
+FRONTEND: setTimeout(5000) triggers after 5 seconds
+     ↓
+FRONTEND: Clears password from screen
+     ↓
+USER ACTION: Must enter PIN again to view
+
+================================================================================
+END OF CONTEXT
+================================================================================
+
+This document is your quick reference for understanding and modifying this project.
+For detailed implementation, refer to individual file comments and code structure.
+Last Updated: May 21, 2026

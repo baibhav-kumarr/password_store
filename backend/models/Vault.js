@@ -1,7 +1,6 @@
 const mongoose = require("mongoose");
 
 const vaultSchema = new mongoose.Schema({
-
     userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
@@ -17,11 +16,21 @@ const vaultSchema = new mongoose.Schema({
     },
 
     encryptedPassword: {
-        type: String,
-        required: true
+        type: String
+    },
+
+    audioUrl: {
+        type: String
+    },
+
+    videoUrl: {
+        type: String
+    },
+
+    pdfUrl: {
+        type: String
     }
 
 }, { timestamps: true });
 
 module.exports = mongoose.model("Vault", vaultSchema);
-
